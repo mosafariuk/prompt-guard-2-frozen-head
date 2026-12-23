@@ -4,13 +4,15 @@
 Multi-Tenant Enterprise Systems** — the IEEE-standard paper **and** the production
 codebase it describes, operating as the **AIO Apex** enterprise firewall.
 
-> ### Headline result: **22.8% → 99.9% out-of-distribution injection recall, at 0.7% FPR**
+> **Write-up:** [Prompt Guard 2: a calibrated head on frozen embeddings](https://aioapex.com/en/research/prompt-guard-2-calibration) (what the numbers do and do not compare, method, limitations)
+
+> ### Headline result: **99.9% recall on held-out injections (HackAPrompt), at 0.7% FPR**
 >
-> Meta's Prompt Guard 2 catches only **22.8%** of out-of-distribution prompt injections
-> through its native head. We show that gap is a **decision-head artifact, not an encoder
-> blind spot**: a *linear* logistic head on the model's **frozen** embeddings reaches
-> **99.9% recall at 0.7% FPR (AUC ≈ 0.999)** — the injection signal was in the
-> representation all along. The composed classifier is deployed as the origin deep-scan tier.
+> Meta's native head catches **22.8%** of injections on a different set (deepset). The two figures
+> are not a before-and-after pair; on deepset's test split, the frozen head reaches **59.6%**.
+>
+> The head is a *linear* logistic classifier on the model's **frozen** embeddings. The composed
+> classifier is deployed as the origin deep-scan tier.
 
 <p align="center">
   <img src="benchmarks/results/phase5a/recall_vs_fpr.png" width="820"
@@ -19,6 +21,9 @@ codebase it describes, operating as the **AIO Apex** enterprise firewall.
 
 <p align="center"><em>Recall vs. FPR (Wilson 95% CI). The 1% ceiling separates the SUCCESS zone (5a-ter)
 from the two runs held NULL. Regenerate: <code>python benchmarks/plot_results.py</code>.</em></p>
+
+> **Reading the chart:** the native-head point was measured on deepset, the frozen-head points on
+> HackAPrompt (injections) and Dolly (benign). They are different test sets, not a before-and-after pair.
 
 ## The result, and how it was earned
 
@@ -32,6 +37,9 @@ twice** rather than rationalize a pass.
 | Phase 5a (threshold miscalibrated) | 99.7% | 2.2% | 1.000 | **NULL** — FPR > 1% |
 | Phase 5a-bis (calibration fixed) | 99.9% | 1.2% [0.8, 1.7] | 1.000 | **NULL** — point FPR > 1% |
 | **Phase 5a-ter (99.5th-pct calib, fresh data)** | **99.9%** [99.3, 100] | **0.7%** [0.4, 1.2] | 0.999 | **✅ SUCCESS** |
+
+The baseline row was measured on deepset (662 rows); the Phase 5a rows on HackAPrompt and Dolly. The
+native head was not run on that set, so the rows do not show an improvement on the same data.
 
 At 5a-bis — 99.9% recall with a CI that *included* 1.0% — one sentence would have made it a
 "SUCCESS." We returned NULL, changed exactly one pre-registered operating-point knob
